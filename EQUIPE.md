@@ -1,15 +1,14 @@
 # 👥 Équipe
 
-**Nom de l'équipe** : <nom de l'équipe>
+**Nom de l'équipe** : Nova RS1
 
-**Dépôt** : https://github.com/<owner>/<repo>
+**Dépôt** : https://github.com/Z-Slh/nova-depot-rapports
 
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
 | @LOGIN_API | API | <nom prénom> |
-| @LOGIN_WORKER | Worker | <nom prénom> |
+| @Z-Slh | Worker, CI & Ops | Salah ZILI |
 | @LOGIN_INFRA | Plateforme | <nom prénom> |
-| @LOGIN_OPS | CI & Ops | <nom prénom> |
 
 <!--
 Règles :
