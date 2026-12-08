@@ -1,55 +1,10 @@
-{
-  "uid": "pipeline",
-  "title": "Pipeline événementiel",
-  "tags": [
-    "pipeline"
-  ],
-  "timezone": "browser",
-  "schemaVersion": 39,
-  "version": 1,
-  "refresh": "5s",
-  "time": {
-    "from": "now-15m",
-    "to": "now"
-  },
+{"uid": "pipeline", "title": "Pipeline événementiel", "tags": ["pipeline"], "timezone": "browser", "schemaVersion": 39, "version": 2, "refresh": "5s", "time": {"from": "now-15m", "to": "now"},
   "panels": [
-    {
-      "id": 1,
-      "type": "timeseries",
-      "title": "Uploads par seconde (exemple)",
-      "datasource": {
-        "type": "prometheus",
-        "uid": "prometheus"
-      },
-      "gridPos": {
-        "x": 0,
-        "y": 0,
-        "w": 24,
-        "h": 8
-      },
-      "fieldConfig": {
-        "defaults": {
-          "unit": "reqps"
-        },
-        "overrides": []
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom"
-        }
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "prometheus"
-          },
-          "expr": "sum(rate(uploads_total[1m]))",
-          "legendFormat": "uploads/s"
-        }
-      ]
-    }
+    {"id": 1, "type": "timeseries", "title": "Uploads par seconde", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 0, "y": 0, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum(rate(uploads_total[1m]))", "legendFormat": "uploads/s"}]},
+    {"id": 2, "type": "timeseries", "title": "Requêtes HTTP par code", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 12, "y": 0, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "reqps"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum by (code) (rate(http_requests_total[1m]))", "legendFormat": "{{code}}"}]},
+    {"id": 3, "type": "timeseries", "title": "Jobs traités / échoués", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 0, "y": 8, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum(rate(jobs_processed_total[1m]))", "legendFormat": "traités"}, {"refId": "B", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum(rate(jobs_failed_total[1m]))", "legendFormat": "échoués"}]},
+    {"id": 4, "type": "timeseries", "title": "Latence p95 de traitement", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 12, "y": 8, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "s"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "histogram_quantile(0.95, sum by (le) (rate(job_processing_seconds_bucket[5m])))", "legendFormat": "p95"}]},
+    {"id": 5, "type": "timeseries", "title": "Jobs traités par replica du worker", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 0, "y": 16, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "ops"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum by (instance) (rate(jobs_processed_total[1m]))", "legendFormat": "{{instance}}"}]},
+    {"id": 6, "type": "timeseries", "title": "Volume uploadé (octets/s)", "datasource": {"type": "prometheus", "uid": "prometheus"}, "gridPos": {"x": 12, "y": 16, "w": 12, "h": 8}, "fieldConfig": {"defaults": {"unit": "Bps"}, "overrides": []}, "options": {"legend": {"displayMode": "list", "placement": "bottom"}}, "targets": [{"refId": "A", "datasource": {"type": "prometheus", "uid": "prometheus"}, "expr": "sum(rate(upload_bytes_sum[5m]))", "legendFormat": "octets/s"}]}
   ]
 }
