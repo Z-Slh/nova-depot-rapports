@@ -94,6 +94,8 @@ def process(body, s3, table):
         "processed_at": datetime.now(UTC).isoformat(),
         **compute_stats(data),
     }
+    if msg.get("submitted_at"):
+        item["submitted_at"] = msg["submitted_at"]
     table.put_item(Item=item)
     log.info("job %s DONE (%d octets)", job_id, item["bytes"])
 
