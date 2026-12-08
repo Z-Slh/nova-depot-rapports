@@ -2,12 +2,21 @@
 # (docker stack deploy ignore `build:` : les images viennent de la registry localhost:5000)
 # Propriétaire : rôle Plateforme (voir .github/CODEOWNERS)
 
-# Durcissement commun (identique à compose.yml)
+# Durcissement commun. Différences avec compose.yml :
+# - /tmp en montage `type: tmpfs` : c'est la forme que `docker stack deploy` applique
+#   à coup sûr (l'option courte `tmpfs:` peut être ignorée en Swarm, et avec
+#   read_only gunicorn n'aurait plus de répertoire inscriptible) ;
+# - security_opt est ignoré par Swarm (avertissement au déploiement) : on le garde
+#   pour la lisibilité, la protection vient de cap_drop + read_only + user 10001.
 x-hardening: &hardening
   user: "10001"
   cap_drop: [ALL]
   read_only: true
-  tmpfs: [/tmp]
+  volumes:
+    - type: tmpfs
+      target: /tmp
+      tmpfs:
+        size: 67108864               # 64 Mo
   security_opt:
     - no-new-privileges:true
 
