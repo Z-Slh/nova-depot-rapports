@@ -4,7 +4,7 @@
 > membre**. Réponses courtes et précises : 3 à 6 lignes, avec une commande ou un extrait de
 > code quand c'est utile. Le post-mortem est rédigé ensemble.
 
-**Équipe** : … · **Dépôt** : … · **Release** : `v1.0.0`
+**Équipe** : Nova RS1 · **Dépôt** : https://github.com/Z-Slh/nova-depot-rapports · **Release** : `v1.0.0`
 
 ---
 
@@ -26,23 +26,24 @@
 
 > …
 
-## 2. Rôle Worker — @…
+## 2. Rôle Worker — @Z-Slh
 
 **Q1.** Que se passe-t-il si le worker plante **entre** `receive_message` et `delete_message` ? Le fichier est-il perdu ? Peut-il être traité deux fois ?
 
-> …
+> Rien n'est perdu : le fichier reste dans S3 et le message reste dans SQS, simplement invisible pendant le `VisibilityTimeout`. Sans `delete_message`, il redevient visible à la fin du délai et un worker le reprend. Il peut donc être traité deux fois (livraison *at-least-once*). C'est sans danger car `process()` est idempotent : `put_item` sur le même `job_id` réécrit le même item avec les mêmes statistiques.
 
 **Q2.** Quelle différence faites-vous entre une erreur « définitive » (→ `FAILED`) et une erreur « passagère » (→ retry puis DLQ) ? Donnez un exemple de chaque.
 
-> …
+> Définitive : réessayer donnera toujours le même résultat. Exemple : fichier absent de S3 (`NoSuchKey`) → `PermanentError`, item `FAILED` avec `error`, puis `delete_message`.
+> Passagère ou inconnue : un nouvel essai peut réussir (timeout Floci, DynamoDB indisponible) → `change_message_visibility(VisibilityTimeout=0)` pour un retry immédiat. Un message illisible (JSON invalide) échoue 3 fois puis part dans `jobs-dlq` grâce à la RedrivePolicy (`maxReceiveCount=3`), sans bloquer les autres dépôts.
 
 **Q3.** Pourquoi un long polling (`WaitTimeSeconds=10`) plutôt qu'une boucle `receive_message` + `sleep(1)` ?
 
-> …
+> Avec le long polling, SQS garde la requête ouverte jusqu'à 10 s et répond dès qu'un message arrive : le traitement démarre immédiatement et on évite des dizaines d'appels vides par minute. Avec `sleep(1)`, on ajoute jusqu'à 1 s de latence par job et on interroge SQS en permanence même quand la queue est vide. Le délai de 10 s reste court pour que l'arrêt sur SIGTERM se fasse en moins de 15 s.
 
 **Q4.** Avec 2 replicas du worker en Swarm, comment SQS évite-t-il qu'un même message soit traité par les deux en même temps ? Montrez-le avec une requête PromQL.
 
-> …
+> Quand un replica reçoit un message, SQS le rend invisible aux autres consommateurs pendant le `VisibilityTimeout` : l'autre replica reçoit donc un message différent. Pendant `./scripts/load.sh`, la requête `sum by (instance) (rate(jobs_processed_total[1m]))` montre deux courbes (une par replica) qui se partagent le travail, et `sum(increase(jobs_processed_total[5m]))` reste égal au nombre d'uploads : aucun job n'est compté deux fois.
 
 ## 3. Rôle Plateforme — @…
 
@@ -62,23 +63,23 @@
 
 > …
 
-## 4. Rôle CI & Ops — @…
+## 4. Rôle CI & Ops — @Z-Slh
 
 **Q1.** Pourquoi scanner l'image **avant** de la pousser sur GHCR, et pas après ?
 
-> …
+> La registry est le point de distribution : une image poussée peut être tirée et déployée immédiatement (Swarm, autres équipes, tag `latest` écrasé). Le scan sert de porte d'entrée : une vulnérabilité CRITICAL corrigeable fait échouer le job `scan`, donc `e2e` et `push` ne s'exécutent pas. Scanner après coup reviendrait à découvrir la faille alors que l'image vulnérable est déjà publiée.
 
 **Q2.** Pourquoi la protection de `main` exige-t-elle le job `ci-ok` plutôt que directement `e2e` ? (Indice : que vaut un job *sauté* pour GitHub ?)
 
-> …
+> Pour GitHub, un check requis à l'état *skipped* est considéré comme satisfait. Si `scan` échoue, `e2e` est sauté et la PR pourrait être mergée malgré l'échec. `ci-ok` tourne toujours (`if: always()`) et échoue si un seul de ses `needs` n'est pas `success`. C'est aussi un nom stable : on peut ajouter ou renommer des jobs sans toucher à la protection de `main`.
 
 **Q3.** Pourquoi Prometheus utilise-t-il `tasks.api` en Swarm et pas `api` ?
 
-> …
+> En Swarm, `api` se résout en une IP virtuelle (VIP) qui répartit les requêtes entre les replicas : Prometheus tomberait à chaque scrape sur un replica différent et mélangerait leurs compteurs. `tasks.api` renvoie l'IP de **chaque** tâche ; avec `dns_sd_configs`, Prometheus crée une cible par replica, distinguée par le label `instance`.
 
 **Q4.** Collez une capture (ou la requête PromQL) du panel Grafana le plus utile pendant `./scripts/load.sh`, et expliquez ce qu'il montre.
 
-> …
+> Panel « Jobs traités par replica du worker » : `sum by (instance) (rate(jobs_processed_total[1m]))`. *(capture à ajouter après la séquence 3.4)*
 
 ## 5. Questions d'équipe
 
