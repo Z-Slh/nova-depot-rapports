@@ -85,7 +85,27 @@
 
 **E1.** Décrivez le rolling update de l'API (version affichée par `/healthz` avant/après) et le rollback sur l'image cassée : commandes, durée, y a-t-il eu une coupure ?
 
-> …
+> Testé le 08/12 dans un Codespace (Swarm 1 nœud, `./scripts/swarm-up.sh`). Pendant chaque opération, une boucle appelait `curl localhost:8000/healthz` toutes les 0,5 s.
+>
+> **Déploiement** : api `2/2`, worker `2/2`, les deux secrets présents dans `/run/secrets` (`-r--r--r--`, montés par Swarm) et `tests/e2e.sh` vert en Swarm. Au premier essai, l'API restait à `0/2` : Swarm ignore l'option courte `tmpfs:`, le conteneur était en lecture seule sans `/tmp` et gunicorn plantait (`No usable temporary directory found`). Corrigé par un montage `type: tmpfs` (PR #38).
+>
+> **Rolling update 1.0.0 → 1.1.0** : `/healthz` répondait `{"status":"ok","version":"1.0.0"}` avant et `"version":"1.1.0"` après. **54 s** au total, état `completed`. Les deux versions ont coexisté pendant 16 s (de 11:44:46 à 11:45:02), car `parallelism: 1` et `order: start-first` démarrent un nouveau replica avant d'arrêter l'ancien. **Aucune coupure** : 131 requêtes, 131 en HTTP 200.
+>
+> ```text
+> $ TAG=1.1.0 docker compose build api && TAG=1.1.0 docker compose push api
+> $ docker service update --image localhost:5000/pipeline-api:1.1.0 pipeline_api
+> 11:44:46.364 {"status":"ok","version":"1.0.0"}
+> 11:44:46.887 {"status":"ok","version":"1.1.0"}
+> 11:44:47.411 {"status":"ok","version":"1.0.0"}   # les deux versions coexistent
+> ```
+>
+> **Rollback sur l'image cassée** (`CMD ["false"]`) : la nouvelle tâche échoue (`task: non-zero exit (1)`), le healthcheck ne passe jamais, et `failure_action: rollback` ramène automatiquement le service en 1.1.0 en **31 s**. **Aucune coupure** : 93 requêtes, 93 en HTTP 200, toutes servies par la 1.1.0. Grâce à `start-first`, l'ancien replica n'est arrêté qu'une fois le nouveau sain, donc l'image cassée n'a jamais reçu de trafic.
+>
+> ```text
+> $ docker service update --image localhost:5000/pipeline-api:broken pipeline_api
+> $ docker service inspect pipeline_api --format '{{.UpdateStatus.State}} {{.Spec.TaskTemplate.ContainerSpec.Image}}'
+> rollback_completed localhost:5000/pipeline-api:1.1.0
+> ```
 
 **E2.** Quelle modification du contrat (`docs/CONTRAT.md`) avez-vous dû négocier entre rôles ? Lien vers l'issue ou la PR.
 
