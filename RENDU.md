@@ -24,7 +24,7 @@
 
 **Q4.** Comparez `docker history` de votre image avant / après le multi-stage. Qu'est-ce qui a disparu de l'image finale, et pourquoi la taille ne baisse-t-elle pas autant qu'espéré ?
 
-> Avant : `python:3.12-trixie` + `pip install` = **1,75 Go**. Après : builder, puis image finale `slim` = **264 Mo**. Ont disparu de l'image finale : le compilateur et les outils de build de l'image complète, le cache pip et `requirements.txt`. On ne copie que `/opt/venv` (61 Mo) et `app.py`. La taille ne descend pas plus bas parce que la base `python:slim` pèse à elle seule environ 150 Mo, et que boto3/botocore (les définitions de toutes les API AWS) font l'essentiel du venv.
+> Avant : `python:3.12-trixie` + `pip install` = **1,75 Go** (`docker image ls`). Après : builder, puis image finale `slim` = **264 Mo** selon `docker image ls`, soit **195 Mo** en additionnant les couches de `docker history` (c'est cette mesure que `check.sh` compare à la limite de 200 Mo). L'écart vient de ce que `docker image ls` compte aussi l'espace disque des couches décompressées. Ont disparu de l'image finale : le compilateur et les outils de build de l'image complète, le cache pip et `requirements.txt`. On ne copie que `/opt/venv` (61 Mo) et `app.py`. La taille ne descend pas plus bas parce que la base `python:slim` pèse à elle seule environ 150 Mo, et que boto3/botocore (les définitions de toutes les API AWS) font l'essentiel du venv.
 
 ## 2. Rôle Worker — @Z-Slh
 
