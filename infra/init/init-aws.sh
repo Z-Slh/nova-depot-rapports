@@ -20,7 +20,7 @@ for _ in $(seq 1 30); do
 done
 
 echo "==> Bucket S3 ${BUCKET_NAME}"
-aws s3api head-bucket --bucket "$BUCKET_NAME" 2>/dev/null \
+aws s3api head-bucket --bucket "$BUCKET_NAME" >/dev/null 2>&1 \
   || aws s3api create-bucket --bucket "$BUCKET_NAME" >/dev/null
 
 echo "==> Queues SQS ${QUEUE_NAME} et ${DLQ_NAME}"
