@@ -6,9 +6,8 @@
 
 | Login GitHub | Rôle(s) | Prénom Nom |
 |---|---|---|
-| @LOGIN_API | API | <nom prénom> |
+| @imraninho366 | API, Plateforme | Wiran Imran |
 | @Z-Slh | Worker, CI & Ops | Salah ZILI |
-| @LOGIN_INFRA | Plateforme | <nom prénom> |
 
 <!--
 Règles :
