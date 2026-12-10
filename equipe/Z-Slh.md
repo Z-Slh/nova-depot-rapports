@@ -17,6 +17,13 @@ Worker, CI & Ops (équipe de 3, le troisième membre étant absent).
 | #21 | feat(ops): add grafana pipeline dashboard with 6 panels | #11 |
 | #24 | docs(docs): answer worker and ci-ops questions in RENDU | #23 |
 | #27 | docs(docs): point CI badge to team repository | #26 |
+| #44 | docs(team): fill Z-Slh individual sheet | #43 |
+| #46 | fix(ops): use ascii titles in grafana dashboard | #45 |
+| #48 | docs(docs): add grafana load capture to RENDU Q4 | #47 |
+| #50 | docs(docs): answer team questions E2 to E4 in RENDU | #49 |
+| #54 | fix(worker): keep filename and submitted_at in FAILED items | #53 |
+| #56 | ci(ci): push the trivy-scanned image instead of rebuilding it | #55 |
+| #58 | fix(ops): exclude metrics and healthz from http panel, use 1m rate for volume | #57 |
 
 ## Les reviews que j'ai faites
 
@@ -30,6 +37,7 @@ Worker, CI & Ops (équipe de 3, le troisième membre étant absent).
 | #32 | signalé que Swarm ignore `tmpfs:`/`security_opt` et que gunicorn planterait sans /tmp en `read_only` → confirmé en Swarm et corrigé dans #38 |
 | #34 | incohérence 264 Mo / 195 Mo dans la Q4 API → corrigée dans #40 |
 | #36, #38, #40, #42 | vérification des correctifs (init sans JSON, yamllint de stack.yml) et relecture de E1 |
+| #52 | fiche d'Imran confrontée à l'historique (PR et issues) ; ses remarques sur #17, #20, #21 et #48 étaient justes, je les ai corrigées dans #54, #56 et #58 |
 
 ## Une difficulté rencontrée et comment je l'ai résolue
 
