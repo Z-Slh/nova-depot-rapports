@@ -112,13 +112,17 @@ def handle(message, sqs, queue_url, s3, table):
         JOBS_FAILED.inc()
         log.warning("job en échec définitif : %s", exc)
         try:
-            job_id = json.loads(message["Body"])["job_id"]
-            table.put_item(Item={
-                "job_id": job_id,
+            msg = json.loads(message["Body"])
+            item = {
+                "job_id": msg["job_id"],
                 "status": "FAILED",
                 "error": str(exc),
+                "filename": msg["key"].rsplit("/", 1)[-1],
                 "processed_at": datetime.now(UTC).isoformat(),
-            })
+            }
+            if msg.get("submitted_at"):
+                item["submitted_at"] = msg["submitted_at"]
+            table.put_item(Item=item)
             sqs.delete_message(QueueUrl=queue_url, ReceiptHandle=receipt)
         except Exception as exc2:  # noqa: BLE001
             log.error("impossible d'enregistrer l'échec : %s", exc2)
