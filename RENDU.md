@@ -79,7 +79,11 @@
 
 **Q4.** Collez une capture (ou la requête PromQL) du panel Grafana le plus utile pendant `./scripts/load.sh`, et expliquez ce qu'il montre.
 
-> Panel « Jobs traités par replica du worker » : `sum by (instance) (rate(jobs_processed_total[1m]))`. *(capture à ajouter après la séquence 3.4)*
+> Panel « Jobs traités par replica du worker » : `sum by (instance) (rate(jobs_processed_total[1m]))`, capturé pendant trois `./scripts/load.sh 200 8` (stack compose avec `--scale worker=2`).
+>
+> ![Dashboard Grafana pendant la charge](docs/img/grafana-load.png)
+>
+> On voit deux courbes, une par replica (`172.18.0.5` et `172.18.0.6`). À chaque pic, l'API reçoit environ 3,6 uploads/s et chaque worker traite environ 1,8 job/s : SQS répartit les messages à parts égales, et la somme des deux courbes suit le débit d'uploads, sans job compté deux fois. Le panel « Jobs traités / échoués » reste à 0 échec et la latence p95 de traitement reste sous 160 ms.
 
 ## 5. Questions d'équipe
 
