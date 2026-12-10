@@ -113,15 +113,18 @@
 
 **E2.** Quelle modification du contrat (`docs/CONTRAT.md`) avez-vous dû négocier entre rôles ? Lien vers l'issue ou la PR.
 
-> …
+> Le contrat v1 (issue #14, PR #16) a été rempli à partir du code réel des deux rôles, donc aucun nom, champ ou code HTTP n'a dû être renommé ensuite. Le point à négocier entre API et Worker a été le champ `submitted_at` : le contrat dit qu'il est écrit par l'API au dépôt, mais le `put_item` du worker remplaçait l'item entier et l'effaçait au passage à `DONE`. Repéré dans la review de la PR #8, on a choisi de ne pas changer le contrat : le worker recopie `submitted_at` depuis le message SQS dans l'item `DONE` (commit `fix(worker): keep submitted_at in the DONE item`, PR #17).
 
 **E3.** Quelle review vous a fait trouver un vrai problème ? Lien vers le commentaire.
 
-> …
+> La review de la PR #32 (stack Swarm) : https://github.com/Z-Slh/nova-depot-rapports/pull/32. Elle signalait que `docker stack deploy` ignore l'option courte `tmpfs:`, et qu'avec `read_only: true` gunicorn n'aurait plus de `/tmp` inscriptible. Au déploiement en Swarm, l'API est effectivement restée à `0/2` (`No usable temporary directory found`). Corrigé dans la PR #38 par un montage `type: tmpfs` sur `/tmp`. D'autres reviews ont mené à des correctifs : sortie JSON de l'init (#28 → #36) et taille d'image 264 / 195 Mo dans ce rendu (#34 → #40).
 
 **E4.** Si vous deviez passer de 1 à 3 nœuds Swarm, que faudrait-il changer (registry, volumes, Floci…) ?
 
-> …
+> - **Registry** : `localhost:5000` n'existe que sur le manager. Les autres nœuds doivent tirer les images depuis une registry joignable par tous, par exemple GHCR, où la CI publie déjà `api` et `worker`.
+> - **Volumes** : un named volume est local à un nœud. Floci, Prometheus et Grafana doivent être épinglés sur un nœud (`deploy.placement.constraints: [node.hostname == …]`) ou utiliser un stockage partagé (driver NFS).
+> - **Floci** : il garde l'état (S3, SQS, DynamoDB), donc 1 seul replica, épinglé avec son volume. En production, on le remplacerait par les vrais services AWS.
+> - **Haute disponibilité** : 3 managers pour garder le quorum Raft si un nœud tombe. Les réseaux overlay, les secrets, le routing mesh (port 8000 sur tous les nœuds) et la découverte `tasks.api` / `tasks.worker` de Prometheus fonctionnent déjà en multi-nœuds.
 
 ## 6. Post-mortem d'incident (séquence 4)
 
