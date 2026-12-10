@@ -2,6 +2,45 @@
 
 [![ci](https://github.com/Z-Slh/nova-depot-rapports/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Z-Slh/nova-depot-rapports/actions/workflows/ci.yml)
 
+## 🚀 Notre projet : Nova RS1
+
+> Plateforme de dépôt des rapports de stage de l'École Nova : l'étudiant dépose son fichier et reçoit tout de suite un `job_id`. En arrière-plan, un worker archive et contrôle le rapport (lignes, mots, octets, empreinte SHA-256). Un fichier illisible part en DLQ sans bloquer les autres dépôts.
+
+| | |
+|---|---|
+| **Équipe** | @imraninho366 (API, Plateforme) · @Z-Slh (Worker, CI & Ops) · voir [EQUIPE.md](EQUIPE.md) |
+| **Rendu** | [RENDU.md](RENDU.md) · contrat d'interface [docs/CONTRAT.md](docs/CONTRAT.md) |
+| **Images** | `ghcr.io/z-slh/nova-depot-rapports/api` et `/worker`, publiées par la CI depuis `main` |
+| **Scores** | `./scripts/check.sh all` : api 10/10 · worker 10/10 · infra 11/11 · ops 9/9 |
+
+### Démarrage rapide
+
+```bash
+docker compose up -d --build --wait               # Floci, init, api, worker, prometheus, grafana
+curl -F "file=@README.md" localhost:8000/upload   # -> 202 {"job_id": "..."}
+curl localhost:8000/status/<job_id>               # -> DONE avec lignes, mots, octets, sha256
+tests/e2e.sh                                      # test de bout en bout
+./scripts/load.sh 200 8                           # test de charge, à suivre dans Grafana
+```
+
+| Service | Port | Accès |
+|---|---|---|
+| API | 8000 | `/upload`, `/status/<job_id>`, `/healthz`, `/metrics` |
+| Grafana | 3000 | dashboard « Pipeline evenementiel » (admin / admin) |
+| Prometheus | 9090 | Status → Targets : api et worker UP |
+
+En production : `./scripts/swarm-up.sh` (Docker Swarm, 2 replicas, secrets, rolling update et rollback automatique), puis `./scripts/swarm-down.sh` pour revenir en mode dev.
+
+### Pipeline CI
+
+`lint` → `unit-tests` → `build` → `scan` (Trivy, bloquant sur CRITICAL) → `e2e` → `push` vers GHCR (`main` et tags `v*` uniquement). Le job `ci-ok` agrège les résultats et est obligatoire pour merger sur `main`.
+
+![Dashboard Grafana pendant un test de charge](docs/img/grafana-load.png)
+
+---
+
+*Énoncé de l'atelier ci-dessous.*
+
 > **Équipes :** 4 étudiants (3 possible) · **Environnement :** GitHub Codespaces uniquement
 
 Votre équipe va construire, sécuriser, observer et mettre en production une **mini-plateforme de traitement de fichiers pilotée par événements**, sur une infrastructure AWS **émulée localement par [Floci](https://github.com/floci-io/floci)** (le remplaçant libre de LocalStack).
