@@ -67,6 +67,7 @@ jobs:
           tags: pipeline-${{ matrix.component }}:ci
           cache-from: type=gha,scope=${{ matrix.component }}
           cache-to: type=gha,mode=max,scope=${{ matrix.component }}
+          labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
           outputs: type=docker,dest=/tmp/${{ matrix.component }}.tar
       - uses: actions/upload-artifact@v4
         with:
@@ -129,6 +130,7 @@ jobs:
         if: always()
         run: docker compose down -v
 
+  # Pousse l'image exacte scannée par Trivy (artefact du job build), sans la reconstruire.
   push:
     needs: e2e
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
@@ -140,8 +142,12 @@ jobs:
       matrix:
         component: [api, worker]
     steps:
-      - uses: actions/checkout@v7.0.1
-      - uses: docker/setup-buildx-action@v3
+      - uses: actions/download-artifact@v4
+        with:
+          name: image-${{ matrix.component }}
+          path: /tmp
+      - name: Chargement de l'image scannée
+        run: docker load --input /tmp/${{ matrix.component }}.tar
       - name: Nom de l'image en minuscules (exigé par GHCR)
         run: echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}/${{ matrix.component }}" >> "$GITHUB_ENV"
       - uses: docker/login-action@v3
@@ -157,13 +163,15 @@ jobs:
             type=sha,prefix=sha-
             type=raw,value=latest,enable={{is_default_branch}}
             type=semver,pattern={{version}}
-      - uses: docker/build-push-action@v6
-        with:
-          context: ${{ matrix.component }}
-          push: true
-          tags: ${{ steps.meta.outputs.tags }}
-          labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha,scope=${{ matrix.component }}
+      - name: Tag et push de l'image scannée
+        env:
+          SRC: pipeline-${{ matrix.component }}:ci
+          TAGS: ${{ steps.meta.outputs.tags }}
+        run: |
+          for t in $TAGS; do
+            docker tag "$SRC" "$t"
+            docker push "$t"
+          done
 
   # Job unique à rendre obligatoire dans la protection de main (séquence 2).
   ci-ok:
