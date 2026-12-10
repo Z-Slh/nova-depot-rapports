@@ -113,7 +113,7 @@
 
 **E2.** Quelle modification du contrat (`docs/CONTRAT.md`) avez-vous dû négocier entre rôles ? Lien vers l'issue ou la PR.
 
-> Le contrat v1 (issue #14, PR #16) a été rempli à partir du code réel des deux rôles, donc aucun nom, champ ou code HTTP n'a dû être renommé ensuite. Le point à négocier entre API et Worker a été le champ `submitted_at` : le contrat dit qu'il est écrit par l'API au dépôt, mais le `put_item` du worker remplaçait l'item entier et l'effaçait au passage à `DONE`. Repéré dans la review de la PR #8, on a choisi de ne pas changer le contrat : le worker recopie `submitted_at` depuis le message SQS dans l'item `DONE` (commit `fix(worker): keep submitted_at in the DONE item`, PR #17).
+> Le contrat v1 (issue #14, PR #16) a été rempli à partir du code réel des deux rôles, donc aucun nom, champ ou code HTTP n'a dû être renommé ensuite. Le point à négocier entre API et Worker a été le champ `submitted_at` : le contrat dit qu'il est écrit par l'API au dépôt, mais le `put_item` du worker remplaçait l'item entier et l'effaçait au passage à `DONE`. Repéré dans la review de la PR #8, on a choisi de ne pas changer le contrat : le worker recopie `submitted_at` depuis le message SQS dans l'item `DONE` (commit `fix(worker): keep submitted_at in the DONE item`, PR #17). Même problème pour l’item `FAILED`, signalé par @imraninho366 dans la review de la PR #17 : il perdait `filename` et `submitted_at`. Corrigé de la même façon (commit `fix(worker): keep filename and submitted_at in FAILED items`).
 
 **E3.** Quelle review vous a fait trouver un vrai problème ? Lien vers le commentaire.
 
@@ -122,6 +122,7 @@
 **E4.** Si vous deviez passer de 1 à 3 nœuds Swarm, que faudrait-il changer (registry, volumes, Floci…) ?
 
 > - **Registry** : `localhost:5000` n'existe que sur le manager. Les autres nœuds doivent tirer les images depuis une registry joignable par tous, par exemple GHCR, où la CI publie déjà `api` et `worker`.
+> - **Init du Swarm** : `swarm-up.sh` lance `docker swarm init --advertise-addr 127.0.0.1`. En multi-nœuds, il faut annoncer une IP joignable par les autres machines, sinon elles ne peuvent pas rejoindre le cluster (remarque de @imraninho366).
 > - **Volumes** : un named volume est local à un nœud. Floci, Prometheus et Grafana doivent être épinglés sur un nœud (`deploy.placement.constraints: [node.hostname == …]`) ou utiliser un stockage partagé (driver NFS).
 > - **Floci** : il garde l'état (S3, SQS, DynamoDB), donc 1 seul replica, épinglé avec son volume. En production, on le remplacerait par les vrais services AWS.
 > - **Haute disponibilité** : 3 managers pour garder le quorum Raft si un nœud tombe. Les réseaux overlay, les secrets, le routing mesh (port 8000 sur tous les nœuds) et la découverte `tasks.api` / `tasks.worker` de Prometheus fonctionnent déjà en multi-nœuds.
